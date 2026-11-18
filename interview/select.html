@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>면담실 요원 선택</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Layout: the doctor's desk. Four personnel files lie on the lit desk surface; the empty chair waits above. Pick a file → it lifts, the room cuts to the seated agent, and the interview can start. Dark-only. */
+:root{
+  --bg:#0c1116; --fg:#ece8e0; --mute:#8a949c; --line:rgba(232,228,220,.14);
+  --accent:#d9a82c; --bad:#d25c5c; --ok:#79b48a; --paper:#d8cfb8; --paper2:#c7bc9f; --ink:#2a251c;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"IBM Plex Sans KR",monospace;
+  --sans:"IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:12px}
+.stage{position:absolute;inset:0}
+.frame{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;background:#000;overflow:hidden;border:1px solid var(--line);font-size:clamp(12px,1.55vw,20px)}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+.scene.on{opacity:1;pointer-events:auto}
+/* welcome letter (first entry only) */
+.letter{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:rgba(6,9,12,.78);opacity:0;pointer-events:none;transition:opacity .6s}
+.letter.on{opacity:1;pointer-events:auto}
+.letter .paper{position:relative;width:min(34%,24em);margin-bottom:4.2em;aspect-ratio:3/4;background:url(assets/letter.jpg) center/cover no-repeat;box-shadow:0 2em 4em rgba(0,0,0,.6);transform:translateY(1.2em) rotate(-.6deg);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.letter.on .paper{transform:rotate(-.6deg)}
+.letter .txt{position:absolute;inset:13% 10% 10% 11%;color:var(--ink);font-family:var(--sans);font-size:.92em;line-height:1.7;display:flex;flex-direction:column;gap:.9em;text-wrap:pretty}
+.letter .txt p{margin:0}
+.letter .txt .dear{font-family:var(--mono);letter-spacing:.06em;font-size:.95em;color:#4a4236}
+.letter .txt .sign{margin-top:auto;text-align:right;font-size:.95em;line-height:1.6;color:#3a3328}
+.letter .txt .sign b{display:block;font-weight:600;font-size:1.05em;margin-top:.2em}
+.letter .ok{position:absolute;left:50%;bottom:-3.6em;transform:translateX(-50%);font:inherit;font-size:1em;min-width:9em;height:2.6em;padding:0 1.2em;border:1px solid var(--accent);background:rgba(12,17,22,.75);color:var(--accent);cursor:pointer;letter-spacing:.06em}
+.letter .ok:hover{background:rgba(217,168,44,.14)}
+@media (max-width:900px){.letter .paper{width:min(56%,27em)}.letter .txt{font-size:.9em;line-height:1.6}}
+.top{position:absolute;left:2.2%;top:3.5%;font-family:var(--mono);font-size:.95em;color:var(--mute);letter-spacing:.06em}
+.exit{position:absolute;left:2.2%;top:3.5%;z-index:9;font:inherit;font-size:.9em;font-family:var(--mono);letter-spacing:.08em;padding:.4em .8em;border:1px solid var(--line);background:rgba(12,17,22,.55);color:var(--mute);cursor:pointer}.exit:hover{color:var(--fg);border-color:var(--fg)}
+/* 2026-11-06 원호: 나가기는 다른 화면의 「← 사무실」과 같은 자리·모양(왼쪽 아래, 노란 메뉴 글자) */
+.exit.office{left:2.4%;top:auto;bottom:2.6%;border:0;background:none;padding:.15em .3em;font-family:"Oswald","Black Han Sans","Dela Gothic One",sans-serif;font-size:1.15em;letter-spacing:0;color:var(--accent);text-shadow:0 2px 6px #000}
+.exit.office:hover{color:#fff1c2;border:0}
+.top b{color:var(--fg);font-weight:500}
+.hint{position:absolute;right:2.2%;top:3.5%;font-family:var(--mono);font-size:.82em;color:var(--mute);letter-spacing:.1em;text-align:right;line-height:1.5}
+/* files on the desk */
+.files{position:absolute;left:50%;top:50%;transform:translate(-50%,-32%);display:flex;gap:2.6%;width:86%;justify-content:center;perspective:1200px}
+.file{position:relative;width:22%;aspect-ratio:880/1168;background:#000 url(assets/folder.jpg) center/cover no-repeat;color:var(--ink);border-radius:3px;box-shadow:0 1.2em 2.2em rgba(0,0,0,.55),0 .2em .4em rgba(0,0,0,.35);transform:rotateX(14deg) rotate(var(--r,0deg)) translateY(0);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;cursor:pointer;overflow:hidden;text-align:left;border:0;padding:0;font:inherit}
+.file:nth-child(1){--r:-2.2deg}.file:nth-child(2){--r:1.1deg}.file:nth-child(3){--r:-.6deg}.file:nth-child(4){--r:2.4deg}
+.file::before{content:"";position:absolute;inset:0;pointer-events:none}
+.file .tab{position:absolute;left:9%;top:.4%;width:28%;height:1.4em;font-family:var(--mono);font-size:.58em;letter-spacing:.14em;color:#6b5f48;display:flex;align-items:center;padding-left:.5em;box-sizing:border-box}
+.file:hover,.file:focus-visible{transform:rotateX(8deg) rotate(0deg) translateY(-6%);box-shadow:0 2em 3em rgba(0,0,0,.6);outline:0}
+.file.locked{filter:saturate(.3) brightness(.7);cursor:default}
+.file.locked:hover{transform:rotateX(14deg) rotate(var(--r,0deg))}
+.file .photo{position:absolute;left:8%;top:9%;width:44%;aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;box-shadow:0 .2em .5em rgba(0,0,0,.35);transform:rotate(-1.5deg);background:#999}
+.file.locked .photo{filter:grayscale(1) contrast(.7)}
+.file .meta{position:absolute;left:25%;right:12%;top:72.5%;font-size:.8em;line-height:1.3}
+.file .meta b{display:block;font-size:1.25em;font-weight:700;letter-spacing:.04em}
+.file .meta small{display:block;font-family:var(--mono);font-size:.66em;color:#5a5244;letter-spacing:.06em;margin-top:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .clip{position:absolute;right:8%;top:22%;width:34%;font-family:var(--mono);font-size:.6em;letter-spacing:.1em;color:#5a5244;line-height:1.6}
+.file .clip i{display:block;font-style:normal;border-bottom:1px solid rgba(0,0,0,.18);padding:.1em 0}
+.file .clip i span{float:right;color:var(--ink)}
+.stamp{position:absolute;right:12%;top:55%;font-family:var(--mono);font-size:.85em;font-weight:500;letter-spacing:.2em;padding:.25em .5em;border:2px solid;transform:rotate(-12deg);opacity:.85}
+.stamp.ok{color:#2f6a3f;border-color:#2f6a3f}.stamp.hold{color:#9a2f2f;border-color:#9a2f2f}.stamp.none{color:#7a7262;border-color:#7a7262;border-style:dashed;letter-spacing:.1em}
+.stamp.st0{color:#2f6a3f;border-color:#2f6a3f}.stamp.st1{color:#a4661b;border-color:#a4661b}.stamp.st2{color:#9a2f2f;border-color:#9a2f2f;animation:stpulse 1.6s ease-in-out infinite}
+@keyframes stpulse{50%{opacity:.45}}
+.file .cond{position:absolute;left:8%;right:8%;top:64%;height:5px;background:rgba(0,0,0,.18);border-radius:2px;overflow:hidden}.file .cond i{display:block;height:100%;background:#2f6a3f}.file .cond.s1 i{background:#a4661b}.file .cond.s2 i{background:#9a2f2f}
+.condline{font-family:var(--mono);font-size:.78em;letter-spacing:.08em;color:var(--mute);margin-top:.4em}.condline b{font-weight:500}.condline .s0{color:#6fbf85}.condline .s1{color:#e0a95a}.condline .s2{color:#e26b6b}
+.file .lockline{position:absolute;left:9%;right:8%;bottom:7%;font-size:.78em;color:#3a3328;font-family:var(--mono)}
+.file.lift{transform:rotateX(0deg) rotate(0deg) translateY(-40%) scale(1.25);box-shadow:0 3em 4em rgba(0,0,0,.7);z-index:5}
+.dim .file:not(.lift){opacity:.25;transition:opacity .4s}
+/* 2026-11-06 원호: 면담 조건(사건에서 돌아온 요원만 1회) — 조건이 안 되면 안내 문구 */
+.toast{position:absolute;left:50%;top:16%;transform:translate(-50%,-.6em);z-index:20;padding:.7em 1.4em;background:rgba(12,17,22,.92);border:1px solid var(--line);color:var(--fg);font-size:1em;letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* 면담할 수 있는 요원 파일: NEW (게임 로비 NEW와 같은 색) */
+.file .newtag{position:absolute;right:6%;top:2.2%;z-index:3;font-family:"Oswald","Black Han Sans",sans-serif;font-size:.72em;letter-spacing:.04em;color:#1a0d0a;background:#e0675b;padding:.1em .5em;animation:newblink 1.4s ease-in-out infinite}
+@keyframes newblink{50%{opacity:.45}}
+/* agent scene */
+.agent .cam{position:absolute;inset:0;transform-origin:52.5% 30%;transform:scale(1.0)}
+.line{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:70%;text-align:center;font-size:1.35em;line-height:1.5;text-shadow:0 1px 10px rgba(0,0,0,.9);opacity:0;transition:opacity .4s}
+.line.show{opacity:1}
+.line small{display:block;font-family:var(--mono);font-size:.62em;color:var(--mute);letter-spacing:.12em;margin-bottom:.4em}
+.chips{position:absolute;left:50%;bottom:3.2%;transform:translateX(-50%);display:flex;gap:.5em}
+.chip{font:inherit;font-size:1em;padding:.45em .95em;border:1px solid var(--accent);background:rgba(12,17,22,.55);color:var(--accent);cursor:pointer;letter-spacing:.02em}
+.chip:hover{background:rgba(217,168,44,.14)} .chip.quiet{border-color:var(--line);color:var(--mute)}
+.chip:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.shade{position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(to top,rgba(8,11,14,.9),rgba(8,11,14,0));pointer-events:none}
+.note{color:var(--mute);font-size:13px;line-height:1.6;max-width:72ch}
+.note code{font-family:var(--mono);font-size:.92em;color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.file,.scene,.line{transition:none}}
+
+/* embedded in game: fill the iframe, no padding/border */
+html,body{height:100%;overflow:hidden}
+body{padding:0!important}
+.wrap{max-width:none!important;height:100%;gap:0!important;display:block!important}
+.stage,.frame{border:0!important;aspect-ratio:auto!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+
+.letter.review .txt{font-size:.9em}
+.pick{position:absolute;inset:0;z-index:31;display:grid;place-items:center;background:rgba(6,9,12,.86);opacity:0;pointer-events:none;transition:opacity .5s}
+.pick.on{opacity:1;pointer-events:auto}
+.pick .form{width:min(62%,44em);background:#efe6d2;color:#2a251c;padding:1.6em 2em 1.4em;box-shadow:0 2em 4em rgba(0,0,0,.6);transform:rotate(.4deg)}
+.pick small{display:block;font-family:var(--mono);font-size:.68em;letter-spacing:.18em;color:#6b6250}
+.pick h3{margin:.3em 0 .9em;font-size:1.25em;font-weight:600;letter-spacing:.02em}
+.pick .names{display:grid;grid-template-columns:repeat(4,1fr);gap:.8em}
+.pick .nm{font:inherit;background:#fff8ea;border:1px solid #c9bda3;padding:.6em .4em .5em;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.45em;color:#2a251c;transition:transform .15s,border-color .15s,opacity .3s}
+.pick .nm img{width:70%;aspect-ratio:3/4;object-fit:cover;filter:grayscale(.3)}
+.pick .nm span{font-size:.95em}
+.pick .nm:hover{transform:translateY(-3px);border-color:#9a2f2f}
+.pick .nm.on{border:2px solid #9a2f2f;box-shadow:inset 0 0 0 2px #fff8ea}
+.pick .nm.on::after{content:"DISMISSED";position:absolute;font-family:var(--mono);font-size:.7em;letter-spacing:.2em;color:#9a2f2f;border:2px solid #9a2f2f;padding:.2em .5em;transform:rotate(-14deg)}
+.pick .nm{position:relative}
+.pick .nm.off{opacity:.35}
+.pick .row{display:flex;justify-content:flex-end;margin-top:1.1em}
+.pick .go{font:inherit;min-width:9em;height:2.6em;border:1px solid #9a2f2f;background:transparent;color:#9a2f2f;cursor:pointer;letter-spacing:.06em}
+.pick .go:disabled{opacity:.4;cursor:default}
+.pick .done{font-family:var(--mono);font-size:.78em;letter-spacing:.08em;color:#6b6250;margin-top:.8em;min-height:1.2em;text-align:right}
+</style>
+<script src="i18n.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="frame" id="frame">
+    <div class="scene on" id="desk">
+      <button class="exit office" id="exitlobby" type="button">← 사무실</button>
+      <img class="bg" src="assets/desk.jpg" alt="">
+      <div class="toast" id="toast" role="status"></div>
+      <div class="files" id="files">
+        <button class="file" data-id="seoharin" data-name="서하린">
+          <span class="tab">FILE 03</span><img class="photo" src="assets/pf_seoharin.jpg" alt="">
+          <div class="clip"><i>ID<span>A-03</span></i><i>SESSION<span class="sv">0</span></i><i>STATUS<span class="cv">—</span></i></div>
+          <div class="stamp"></div>
+          <div class="meta"><b>서하린</b><small>현장 요원</small></div>
+        </button>
+        <button class="file" data-id="ryusian" data-name="류시안">
+          <span class="tab">FILE 02</span><img class="photo" src="assets/pf_ryusian.jpg" alt="">
+          <div class="clip"><i>ID<span>EXT</span></i><i>SESSION<span class="sv">0</span></i><i>STATUS<span class="cv">—</span></i></div>
+          <div class="stamp"></div>
+          <div class="meta"><b>류시안</b><small>외부(위탁)</small></div>
+        </button>
+        <button class="file" data-id="chaebomi" data-name="채보미">
+          <span class="tab">FILE 01</span><img class="photo" src="assets/pf_chaebomi.jpg" alt="">
+          <div class="clip"><i>ID<span>A-01</span></i><i>SESSION<span class="sv">0</span></i><i>STATUS<span class="cv">—</span></i></div>
+          <div class="stamp"></div>
+          <div class="meta"><b>채보미</b><small>현장 요원</small></div>
+        </button>
+        <button class="file" data-id="handoyun" data-name="한도윤">
+          <span class="tab">FILE 04</span><img class="photo" src="assets/pf_handoyun.jpg" alt="">
+          <div class="clip"><i>ID<span>A-04</span></i><i>SESSION<span class="sv">0</span></i><i>STATUS<span class="cv">—</span></i></div>
+          <div class="stamp"></div>
+          <div class="meta"><b>한도윤</b><small>선임 요원</small></div>
+        </button>
+      </div>
+    </div>
+    <div class="letter" id="letter" aria-modal="true" role="dialog">
+      <div class="paper">
+        <div class="txt">
+          <p class="dear">Dear.</p>
+          <p>4과 과장 부임을 축하드립니다. 과장님께 맡길 일이 하나 더 있습니다.</p>
+          <p>앞으로 요원들을 면담하고 평가해 주세요. 그리고 최종적으로 부적격 요원으로 판단된 1명을 관리국에 고지해 주시면 됩니다.</p>
+          <p>면담 기록과 평가는 요원들에게 공개되지 않으니, 편하게 대화하세요. 결원이 생길 경우 새로운 요원들이 충당되니 그 점은 걱정하지 마세요!</p>
+          <p class="sign">어둠 속을 비추는 등대의 빛처럼,<b>Dr 브라이트</b></p>
+        </div>
+        <button class="ok" id="letterok" type="button">확인</button>
+      </div>
+    </div>
+    <div class="letter review" id="review" aria-modal="true" role="dialog">
+      <div class="paper">
+        <div class="txt" id="rvtxt"></div>
+        <button class="ok" id="reviewok" type="button">확인</button>
+      </div>
+    </div>
+    <div class="pick" id="pick" aria-modal="true" role="dialog">
+      <div class="form">
+        <small>FINAL REVIEW · DIV.4</small>
+        <h3 id="pickask">부적격 요원</h3>
+        <div class="names" id="picknames"></div>
+        <div class="row"><button class="go" id="pickgo" type="button" disabled>고지</button></div>
+        <div class="done" id="pickdone"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+_tw(document.body);
+const q=new URLSearchParams(location.search);
+const send=(m)=>{ try{ parent.postMessage(Object.assign({iv:true},m),'*'); }catch(e){} };
+let toastT=0; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1800); }
+// files=key:state:sessions:locked,...  state: none|open|wait|closed|dismissed (없으면 페이지 단독 실행 → 전부 open)
+const F={}; (q.get('files')||'').split(',').filter(Boolean).forEach(t=>{ const [k,st,n,l]=t.split(':'); F[k]={st,n:parseInt(n||'0',10)||0,l:parseInt(l||'0',10)||0}; });
+const STATE={none:['NO RECORD','출동 기록 없음','none'],open:['OPEN','면담 가능','ok'],wait:['LOCKED','지금은 더 들을 것이 없다 — 다녀오면 열린다','none'],closed:['CLOSED','면담 종료','hold'],dismissed:['DISMISSED','폐기','hold']};
+const files=$('files');
+$('exitlobby').addEventListener('click',()=>send({type:'exit'}));
+files.querySelectorAll('.file').forEach(f=>{ const k=f.dataset.id, d=F[k]||{st:'open',n:0,l:0}; const [en,ko,cls]=STATE[d.st]||STATE.open;
+  f.querySelector('.sv').textContent=d.n; f.querySelector('.cv').textContent=en; f.dataset.state=d.st; f.title=_t(ko);
+  const sp=f.querySelector('.stamp'); if(d.st!=='open'){ sp.textContent=en; sp.classList.add(cls); } else sp.remove();
+  if(d.st!=='open'){ f.classList.add('locked'); } else { const n=document.createElement('span'); n.className='newtag'; n.textContent='OPEN'; f.append(n); }
+  if(d.st==='wait'&&d.l){ const sm=f.querySelector('.meta small'); sm.textContent=sm.textContent+_t(' · 남은 항목 ')+d.l; }
+});
+files.querySelectorAll('.file').forEach(f=>f.addEventListener('click',()=>{ const id=f.dataset.id, st=f.dataset.state;
+  if(st==='none'){ toast(_t('출동 기록이 없습니다. 사건에 한 번 데려가면 파일이 열립니다.')); return; }
+  if(st==='wait'){ toast(_t('지금은 더 들을 것이 없습니다. 다음 출동 뒤에 열립니다.')); return; }
+  if(st==='closed'){ toast(_t('면담이 종료된 파일입니다.')); return; }
+  if(st==='dismissed'){ toast(_t('폐기 처리된 파일입니다.')); return; }
+  files.classList.add('dim'); f.classList.add('lift'); setTimeout(()=>send({type:'open',agent:id}),420); }));
+// letter 1 (first entry)
+(function(){ if(q.get('letter')!=='1') return; const L=$('letter'); requestAnimationFrame(()=>setTimeout(()=>L.classList.add('on'),250)); $('letterok').addEventListener('click',()=>{ L.classList.remove('on'); send({type:'letter'}); },{once:true}); })();
+// letter 2 (final review) — body arrives from the game (init)
+let L2=null, NAMES={};
+function showReview(){ const L=$('review'); const t=$('rvtxt'); t.innerHTML=`<p class="dear">${L2.title}</p>`+L2.body.map(p=>`<p>${p}</p>`).join('')+`<p class="sign">${L2.sign}<b>${L2.signer}</b></p>`; L.classList.add('on');
+  $('reviewok').addEventListener('click',()=>{ L.classList.remove('on'); send({type:'review'}); openPick(); },{once:true}); }
+function openPick(){ const P=$('pick'); $('pickask').textContent=L2.ask; const box=$('picknames'); box.innerHTML=''; let sel=null;
+  files.querySelectorAll('.file').forEach(f=>{ const k=f.dataset.id; const b=document.createElement('button'); b.type='button'; b.className='nm'; b.innerHTML=`<img src="${f.querySelector('.photo').src}" alt=""><span>${NAMES[k]||f.dataset.name}</span>`; b.addEventListener('click',()=>{ sel=k; box.querySelectorAll('.nm').forEach(x=>x.classList.toggle('on',x===b)); $('pickgo').disabled=false; }); box.appendChild(b); });
+  $('pickgo').textContent=L2.confirm; $('pickgo').onclick=()=>{ if(!sel) return; $('pickgo').disabled=true; box.querySelectorAll('.nm').forEach(x=>{ x.disabled=true; if(!x.classList.contains('on')) x.classList.add('off'); }); send({type:'dismiss',agent:sel}); $('pickdone').textContent=L2.done; setTimeout(()=>{ P.classList.remove('on'); send({type:'exit'}); },2600); };
+  P.classList.add('on'); }
+window.addEventListener('message',e=>{ const m=e.data; if(!m||!m.iv||m.type!=='init') return; L2=m.letter2||null; NAMES=m.names||{}; const r=q.get('review'); if(r&&L2){ if(r==='1') setTimeout(showReview,600); else openPick(); } });
+})();
+</script>
+<script>
+/* 2026-11-06 원호: 면담실 UI 소리 — 소리는 게임(부모 창)이 낸다. 버튼·파일에 마우스를 올리거나 누르면 알린다 */
+(function(){
+  const send=(id)=>{ try{ parent.postMessage({iv:true,type:'sfx',id},'*'); }catch(e){} };
+  const SEL='button,.chip,.file';
+  let over=null;
+  document.addEventListener('mouseover',e=>{ const t=e.target.closest&&e.target.closest(SEL); if(!t||t===over) return; over=t; if(!t.disabled&&!t.classList.contains('locked')) send('ui_hover'); });
+  document.addEventListener('mouseout',e=>{ const t=e.target.closest&&e.target.closest(SEL); if(t&&!t.contains(e.relatedTarget)) over=null; });
+  document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest(SEL); if(!t||t.disabled) return;
+    const id=t.matches('.exit,#nclose,#ab_no')?'ui_back':t.matches('.file')?(t.classList.contains('locked')||t.classList.contains('nodue')?'ui_check_fail':'ui_card_open'):t.matches('#letterok,.ntog')?'ui_page':t.matches('#st_ok')?'ui_stamp_success':t.matches('.chip')?'ui_select':'ui_click';
+    send(id); },true);
+})();
+</script>
+</body>
+</html>
