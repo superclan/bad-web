@@ -165,5 +165,11 @@
   }
  ],
  "rattle": 520,
- "devourBoil": true
+ "devourBoil": true,
+ "sleep": {
+  "w": 70,
+  "h": 66,
+  "ax": 35.0,
+  "ay": 65
+ }
 }

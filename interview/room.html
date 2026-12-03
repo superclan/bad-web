@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);paddi
 .stage{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;background:#000;overflow:hidden;border:1px solid var(--line)}
 .cam{position:absolute;inset:0;transform-origin:var(--ox,52.5%) var(--oy,30%);transform:scale(1.0);transition:transform 2.6s cubic-bezier(.4,0,.2,1)}
 .cam.near{transform:scale(1.32) translateY(2%)}
-@media (prefers-reduced-motion:reduce){.cam{transition:none}}
+/* 녹화 시작 줌은 연출이라 「동작 줄이기」 설정이어도 그대로 둔다(2026-11-28 원호: 줌이 사라졌다) */
 .idle{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #facewrap.breath{position:absolute;inset:0;transform-origin:50% 100%;animation:breath 4.8s ease-in-out infinite;will-change:transform}
 #facewrap.breath .char{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -258,10 +258,10 @@ const $=id=>document.getElementById(id);
 _tw(document.body);
 // ---------- per-agent presentation (video·faces·camera). 대사·노드는 게임이 init 메시지로 넘긴다 ----------
 const LOOK={
- seoharin:{ox:'52.5%',oy:'30%',video:{idle:'assets/idle'},faces:{left:43.68,top:22.34,width:17.56,list:['avert','smile','suspicious','blink'],file:k=>`assets/face_${k}.png`}},
- ryusian:{ox:'49.5%',oy:'27%',autoBlink:false,video:{idle:'assets/ryusian_watch',enter:'assets/ryusian_down',live:'assets/ryusian_look',leave:'assets/ryusian_up'},faces:{left:41.0,top:14.36,width:16.96,list:['avert','smile','suspicious','blink'],file:k=>`assets/face_ryusian_${k}.png`}},
- handoyun:{ox:'47%',oy:'27%',autoBlink:false,video:{idle:'assets/handoyun_idle'},faces:{left:38.24,top:15.56,width:16.96,list:['faint','avert','suspicious','dead','blink'],file:k=>`assets/face_handoyun_${k}.png`}},
- chaebomi:{ox:'50.5%',oy:'30%',autoBlink:false,video:{idle:'assets/chaebomi_idle'},faces:{left:41.96,top:18.09,width:17.26,list:['startled','avert','suspicious','blink'],file:k=>`assets/face_chaebomi_${k}.png`}},
+ seoharin:{ox:'52.5%',oy:'30%',freezeLive:true,video:{idle:'assets/idle'},faces:{left:43.68,top:22.34,width:17.56,list:['avert','smile','suspicious','blink'],file:k=>`assets/face_${k}.png`}},
+ ryusian:{ox:'49.5%',oy:'27%',autoBlink:false,freezeLive:true,video:{idle:'assets/ryusian_watch',enter:'assets/ryusian_down',live:'assets/ryusian_look',leave:'assets/ryusian_up'},faces:{left:41.0,top:14.36,width:16.96,list:['avert','smile','suspicious','blink'],file:k=>`assets/face_ryusian_${k}.png`}},
+ handoyun:{ox:'47%',oy:'27%',autoBlink:false,freezeLive:true,video:{idle:'assets/handoyun_idle'},faces:{left:38.24,top:15.56,width:16.96,list:['faint','avert','suspicious','dead','blink'],file:k=>`assets/face_handoyun_${k}.png`}},
+ chaebomi:{ox:'50.5%',oy:'30%',autoBlink:false,freezeLive:true,video:{idle:'assets/chaebomi_idle'},faces:{left:41.96,top:18.09,width:17.26,list:['startled','avert','suspicious','blink'],file:k=>`assets/face_chaebomi_${k}.png`}},
 };
 // ---------- state from hash ----------
 const H=new URLSearchParams(location.hash.slice(1));
@@ -285,12 +285,13 @@ $('sess').textContent=SESS+1;
 const faces={}; document.querySelectorAll('.face').forEach(e=>faces[e.dataset.k]=e);
 let cur='neutral', blinkTimer=null, live=false;
 function setExpr(k){ if(k!=='neutral'&&!faces[k]) k='neutral'; if(!live) k='neutral'; cur=k; for(const n in faces) faces[n].classList.toggle('on', k===n); }
-function scheduleBlink(){ clearTimeout(blinkTimer); blinkTimer=setTimeout(()=>{ if(cur==='neutral'||cur==='smile'||cur==='suspicious'||cur==='faint'){ faces.blink.style.transition='none'; faces.blink.classList.add('on'); setTimeout(()=>{ faces.blink.classList.remove('on'); faces.blink.style.transition=''; },110);} scheduleBlink(); }, 2800+Math.random()*3000); }
+function scheduleBlink(){ clearTimeout(blinkTimer); blinkTimer=setTimeout(()=>{ if(live&&(cur==='neutral'||cur==='smile'||cur==='suspicious'||cur==='faint')){ faces.blink.style.transition='none'; faces.blink.classList.add('on'); setTimeout(()=>{ faces.blink.classList.remove('on'); faces.blink.style.transition=''; },110);} scheduleBlink(); }, 2800+Math.random()*3000); }
 if(LK.autoBlink!==false) scheduleBlink();
 // video states: idle (far) -> [enter] -> live (near) -> [leave] -> idle
 function setVideo(base,loop,cb){ const v=$('idle'); if(!v) return; v.loop=loop; v.innerHTML=''; v.onended=null; const s2=document.createElement('source'); s2.src=base+'.mp4'; s2.type='video/mp4'; v.append(s2); v.load(); v.play().catch(()=>{}); if(cb) v.onended=cb; }
 setVideo(LK.video.idle,true);
-function videoEnter(){ if(LK.video.enter) setVideo(LK.video.enter,false,()=>{ setVideo(LK.video.live,true); live=true; }); else { if(LK.video.live) setVideo(LK.video.live,true); live=true; } }
+function freezeFirst(){ if(!LK.freezeLive) return; const v=$('idle'); if(!v) return; const f=()=>{ v.pause(); v.currentTime=0; }; if(v.readyState>=2) f(); else v.addEventListener('loadeddata',f,{once:true}); }
+function videoEnter(){ if(LK.video.enter) setVideo(LK.video.enter,false,()=>{ setVideo(LK.video.live,true); freezeFirst(); live=true; }); else { if(LK.video.live) setVideo(LK.video.live,true); freezeFirst(); live=true; } }
 function videoLeave(){ live=false; setExpr('neutral'); if(LK.video.leave) setVideo(LK.video.leave,false,()=>setVideo(LK.video.idle,true)); else if(LK.video.live) setVideo(LK.video.idle,true); }
 document.addEventListener('pointerdown',()=>{ const v=$('idle'); if(v&&v.paused) v.play().catch(()=>{}); },{once:true});
 // recording ui

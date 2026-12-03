@@ -2,6 +2,14 @@
 @font-face { font-family: 'IBM Plex Sans KR'; font-style: normal; font-weight: 400; font-display: block; src: url(./plex-kr-400.woff2) format('woff2'); }
 @font-face { font-family: 'IBM Plex Sans KR'; font-style: normal; font-weight: 600; font-display: block; src: url(./plex-kr-600.woff2) format('woff2'); }
 @font-face { font-family: 'Oswald'; font-style: normal; font-weight: 400; font-display: block; src: url(./oswald-600.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: block; src: url(./plex-400.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600; font-display: block; src: url(./plex-600.woff2) format('woff2'); }
 @font-face { font-family: 'Dela Gothic One'; font-style: normal; font-weight: 400; font-display: block; src: url(./dela-gothic-one.woff2) format('woff2'); }
 @font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 400; font-display: block; src: url(./zen-kaku-400.woff2) format('woff2'); }
 @font-face { font-family: 'Zen Kaku Gothic New'; font-style: normal; font-weight: 700; font-display: block; src: url(./zen-kaku-700.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 400; font-display: block; src: url(./noto-sc-400.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 700; font-display: block; src: url(./noto-sc-700.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans SC Heavy'; font-style: normal; font-weight: 400; font-display: block; src: url(./noto-sc-900.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans TC'; font-style: normal; font-weight: 400; font-display: block; src: url(./noto-tc-400.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans TC'; font-style: normal; font-weight: 700; font-display: block; src: url(./noto-tc-700.woff2) format('woff2'); }
+@font-face { font-family: 'Noto Sans TC Heavy'; font-style: normal; font-weight: 400; font-display: block; src: url(./noto-tc-900.woff2) format('woff2'); }

@@ -198,7 +198,7 @@ files.querySelectorAll('.file').forEach(f=>{ const k=f.dataset.id, d=F[k]||{st:'
   if(d.st==='wait'&&d.l){ const sm=f.querySelector('.meta small'); sm.textContent=sm.textContent+_t(' · 남은 항목 ')+d.l; }
 });
 files.querySelectorAll('.file').forEach(f=>f.addEventListener('click',()=>{ const id=f.dataset.id, st=f.dataset.state;
-  if(st==='none'){ toast(_t('출동 기록이 없습니다. 사건에 한 번 데려가면 파일이 열립니다.')); return; }
+  if(st==='none'){ toast(_t('출동 기록이 없습니다.')); return; }
   if(st==='wait'){ toast(_t('지금은 더 들을 것이 없습니다. 다음 출동 뒤에 열립니다.')); return; }
   if(st==='closed'){ toast(_t('면담이 종료된 파일입니다.')); return; }
   if(st==='dismissed'){ toast(_t('폐기 처리된 파일입니다.')); return; }

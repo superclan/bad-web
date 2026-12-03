@@ -141,5 +141,11 @@
    }
   }
  ],
- "rainCharge": 450
+ "rainCharge": 450,
+ "coffee": {
+  "w": 31,
+  "h": 97,
+  "ax": 16,
+  "ay": 96
+ }
 }

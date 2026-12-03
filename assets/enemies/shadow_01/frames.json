@@ -48,5 +48,11 @@
   "sheet_x": 667.4,
   "sheet_y": 558.2
  },
- "move": "float"
+ "move": "float",
+ "skill": {
+  "w": 78,
+  "h": 72,
+  "ax": 39.0,
+  "ay": 72
+ }
 }
